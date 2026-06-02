@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fallout 76 CAMP Theme Wheel</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    background:#1b1b1b;
+    color:white;
+    text-align:center;
+    margin:20px;
+}
+
+h1{
+    color:#ffd700;
+}
+
+#wheel{
+    border:8px solid #ffd700;
+    border-radius:50%;
+    background:white;
+}
+
+button{
+    padding:10px 20px;
+    margin:5px;
+    font-size:16px;
+    cursor:pointer;
+    border:none;
+    border-radius:5px;
+}
+
+.spin{
+    background:#28a745;
+    color:white;
+}
+
+.add{
+    background:#007bff;
+    color:white;
+}
+
+.reset{
+    background:#dc3545;
+    color:white;
+}
+
+input{
+    padding:10px;
+    width:250px;
+}
+
+#result{
+    margin-top:20px;
+    font-size:28px;
+    color:#ffd700;
+    font-weight:bold;
+}
+
+#themeList{
+    max-width:600px;
+    margin:auto;
+    text-align:left;
+}
+
+.theme-item{
+    display:flex;
+    justify-content:space-between;
+    padding:5px;
+}
+
+.delete{
+    background:red;
+    color:white;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎡 Fallout 76 CAMP Theme Wheel</h1>
+
+<canvas id="wheel" width="600" height="600"></canvas>
+
+<br><br>
+
+<button class="spin" onclick="spinWheel()">SPIN THE WHEEL</button>
+
+<br><br>
+
+<input type="text" id="newTheme" placeholder="Enter new CAMP theme">
+
+<button class="add" onclick="addTheme()">Add Theme</button>
+<button class="reset" onclick="resetThemes()">Reset Default Themes</button>
+
+<div id="result"></div>
+
+<h2>Current Themes</h2>
+<div id="themeList"></div>
+
+<script>
+
+const defaultThemes = [
+"Seasonal Cottage",
+"Abandoned Church",
+"Roadside Diner",
+"Wasteland Carnival",
+"Hunting Lodge",
+"Treehouse Village",
+"Vault-Tec Museum",
+"Cryptid Research Station",
+"Apocalypse Farm",
+"Firewatch Tower",
+"Mountain Retreat",
+"Train Station",
+"Fishing Camp",
+"Raider Market",
+"Settler Town",
+"Underground Bunker",
+"Luxury Cabin",
+"Gas Station",
+"Moonshine Shack",
+"Power Plant Outpost",
+"Military Checkpoint",
+"Mothman Shrine",
+"Water Park Ruins",
+"Alien Crash Site",
+"Botanical Garden",
+"Floating House",
+"Pioneer Scout Camp",
+"Junkyard Fortress",
+"Toy Store",
+"Cinema",
+"Haunted Manor",
+"Art Gallery",
+"Wasteland Library",
+"Blacksmith Forge",
+"Nuka-Cola Cafe",
+"Campground",
+"Cryptid Zoo",
+"Trading Post",
+"Secret Speakeasy",
+"Arcade",
+"Aquarium",
+"Doctor's Office",
+"Bakery",
+"Farmers Market",
+"Lighthouse",
+"Fishing Pier",
+"Wedding Venue",
+"Amusement Park",
+"Mountain Mine",
+"Vault Girl Fan Club HQ"
+];
+
+let themes = JSON.parse(localStorage.getItem("campThemes")) || defaultThemes;
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+
+let rotation = 0;
+
+function saveThemes(){
+    localStorage.setItem("campThemes",JSON.stringify(themes));
+}
+
+function randomColor(i){
+    const colors = [
+    "#FFD700","#FF6347","#00CED1","#ADFF2F",
+    "#FF69B4","#9370DB","#FFA500","#40E0D0"
+    ];
+    return colors[i % colors.length];
+}
+
+function drawWheel(){
+
+    ctx.clearRect(0,0,600,600);
+
+    let arc = (2*Math.PI)/themes.length;
+
+    for(let i=0;i<themes.length;i++){
+
+        ctx.beginPath();
+        ctx.moveTo(300,300);
+        ctx.arc(
+            300,
+            300,
+            280,
+            i*arc,
+            (i+1)*arc
+        );
+
+        ctx.fillStyle=randomColor(i);
+        ctx.fill();
+
+        ctx.save();
+
+        ctx.translate(300,300);
+        ctx.rotate(i*arc + arc/2);
+
+        ctx.fillStyle="black";
+        ctx.font="14px Arial";
+
+        ctx.fillText(
+            themes[i].substring(0,20),
+            140,
+            5
+        );
+
+        ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(300,10);
+    ctx.lineTo(280,50);
+    ctx.lineTo(320,50);
+    ctx.fillStyle="red";
+    ctx.fill();
+
+    updateList();
+}
+
+function spinWheel(){
+
+    if(themes.length === 0) return;
+
+    let winnerIndex =
+        Math.floor(Math.random()*themes.length);
+
+    let arcDeg = 360/themes.length;
+
+    let target =
+        3600 +
+        (360 - (winnerIndex*arcDeg)) -
+        arcDeg/2;
+
+    rotation += target;
+
+    canvas.style.transition =
+        "transform 5s ease-out";
+
+    canvas.style.transform =
+        `rotate(${rotation}deg)`;
+
+    setTimeout(()=>{
+
+        document.getElementById("result")
+        .innerHTML =
+        "🏆 Build Theme: <br>" +
+        themes[winnerIndex];
+
+    },5000);
+}
+
+function addTheme(){
+
+    let theme =
+    document.getElementById("newTheme")
+    .value.trim();
+
+    if(!theme) return;
+
+    if(themes.length >= 50){
+        alert("Maximum of 50 themes reached.");
+        return;
+    }
+
+    themes.push(theme);
+
+    saveThemes();
+    drawWheel();
+
+    document.getElementById("newTheme")
+    .value="";
+}
+
+function deleteTheme(index){
+
+    themes.splice(index,1);
+
+    saveThemes();
+    drawWheel();
+}
+
+function updateList(){
+
+    let html="";
+
+    themes.forEach((theme,index)=>{
+
+        html += `
+        <div class="theme-item">
+            ${theme}
+            <button class="delete"
+            onclick="deleteTheme(${index})">
+            X
+            </button>
+        </div>`;
+    });
+
+    document.getElementById("themeList")
+    .innerHTML = html;
+}
+
+function resetThemes(){
+
+    themes = [...defaultThemes];
+
+    saveThemes();
+    drawWheel();
+
+    document.getElementById("result")
+    .innerHTML="";
+}
+
+drawWheel();
+
+</script>
+
+</body>
+</html>
